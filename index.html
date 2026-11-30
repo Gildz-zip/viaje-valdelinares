@@ -216,6 +216,13 @@ legend{font-weight:600;margin-bottom:8px}
 .meal dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 12px;margin:0;font-size:15px}
 .meal dt{color:var(--sub)}
 .meal dd{margin:0}
+.idea{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:20px 28px;align-items:center;margin-top:24px;border:2px dashed color-mix(in srgb,var(--red) 55%,var(--line));border-radius:14px;padding:20px;background:color-mix(in srgb,var(--red) 4%,var(--bg))}
+.idea .tag{display:inline-block;background:var(--red);color:#fff;font-size:13px;font-weight:600;padding:2px 10px;border-radius:10px;margin-bottom:8px}
+.idea p{margin:8px 0 0;color:var(--sub)}
+.ithumbs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.ithumbs .ph{border-radius:10px}
+.ithumbs .ph img{height:200px}
+.ithumbs .ph em{left:8px;right:auto}
 .pend{color:var(--sub);font-style:italic}
 .badge{display:inline-block;justify-self:start;background:color-mix(in srgb,var(--blue) 14%,var(--bg));color:var(--blue);border:1px solid var(--blue);border-radius:10px;padding:2px 9px;font-size:13px;font-weight:600}
 .mcover img{height:220px}
@@ -227,7 +234,7 @@ legend{font-weight:600;margin-bottom:8px}
 [data-casa]{cursor:pointer}
 .casa:focus-visible{outline:none}.casa:focus-visible .hit{stroke:var(--blue);stroke-width:3}
 footer{padding:24px max(5vw,16px);color:var(--sub);font-size:14px;border-top:1px solid var(--line)}
-@media(max-width:900px){.meals{grid-template-columns:minmax(0,1fr)}.calc{grid-template-columns:minmax(0,1fr)}.res{position:static}.info,.mapgrid,.yo,.cols{grid-template-columns:minmax(0,1fr)}.day{grid-template-columns:minmax(0,1fr)}.dh{position:static}}
+@media(max-width:900px){.meals,.idea{grid-template-columns:minmax(0,1fr)}.ithumbs .ph img{height:150px}.calc{grid-template-columns:minmax(0,1fr)}.res{position:static}.info,.mapgrid,.yo,.cols{grid-template-columns:minmax(0,1fr)}.day{grid-template-columns:minmax(0,1fr)}.dh{position:static}}
 @media(max-width:600px){.cf{grid-template-columns:repeat(2,minmax(0,1fr))}.mbox{padding:22px 16px}.ft img{height:180px}.zoom{grid-template-columns:minmax(0,1fr);padding:56px 8px 16px}.zn{position:absolute;bottom:20px}.zp{left:20px}.zs{right:20px}.fig{height:200px}.cdl{text-align:left}.eqsum{grid-template-columns:repeat(2,minmax(0,1fr))}.trio{grid-template-columns:auto auto;justify-content:space-between}.mid{grid-column:1/-1;grid-row:2;text-align:left;padding-bottom:0}.mid::before,.mid::after{display:none}.mfig{height:480px}.stt{min-width:0;padding:4px 5px;font-size:13px}#navyo{display:none}}
 @media(prefers-reduced-motion:reduce){.mbox{animation:none}html{scroll-behavior:auto}.mfig .rt,.car,.eq td{transition:none}}
 </style>
@@ -309,6 +316,7 @@ footer{padding:24px max(5vw,16px);color:var(--sub);font-size:14px;border-top:1px
   <h2>Comidas y cenas</h2>
   <p class="lead" id="csum2"></p>
   <div class="meals" id="meals"></div>
+  <div id="ideas"></div>
 </div></section>
 
 <section class="band alt" id="equipo"><div class="wrap">
@@ -434,12 +442,18 @@ const VIAJE={
   // Comidas y cenas. "dia": 0 viernes, 1 sábado, 2 domingo.
   // "hora" vacía en los desayunos = se calcula con la hora de salida a pistas
   comidas:[
-    {dia:0,tipo:'Cena',     hora:'21:00',lugar:'En la casa',encargados:[],menu:''},
+    {dia:0,tipo:'Cena',     hora:'21:00',lugar:'En la casa',encargados:[],menu:'',idea:0},
     {dia:1,tipo:'Desayuno', hora:'',     lugar:'En la casa',encargados:[],menu:''},
     {dia:1,tipo:'Comida',   hora:'14:00',lugar:'En pistas', encargados:[],menu:''},
-    {dia:1,tipo:'Cena',     hora:'21:00',lugar:'En la casa',encargados:[],menu:''},
+    {dia:1,tipo:'Cena',     hora:'21:00',lugar:'En la casa',encargados:[],menu:'',idea:0},
     {dia:2,tipo:'Desayuno', hora:'',     lugar:'En la casa',encargados:[],menu:''},
     {dia:2,tipo:'Comida',   hora:'14:00',lugar:'En pistas', encargados:[],menu:''},
+  ],
+  // Ideas para alguna comida o cena (se enlazan desde las comidas con "idea": número de la idea)
+  ideasComidas:[
+    {titulo:'Cena de barbacoa',
+     texto:'La casa tiene barbacoa de leña con parrillas, así que una de las cenas podría ser una barbacoa. Falta decidir cuál y qué se compra.',
+     fotos:[['fotos/idea-barbacoa-fuego.jpg','Barbacoa de leña'],['fotos/idea-barbacoa-parrillas.jpg','Parrillas de la casa'],['fotos/idea-chimenea.jpg','Chimenea del salón']]},
   ],
 
   // Precios de la web de Aramón para 2 días (6 y 7 de febrero), adulto, por persona
@@ -605,6 +619,7 @@ document.addEventListener('change',e=>{const t=e.target;if(t.type==='radio'&&t.n
 const calcDeYo=()=>{if(!yo)return;const al=k=>eqDe(yo,k)==='alquila';sel.eq=al('esquis')||al('botas')?'est':['tiene','probable'].includes(eqDe(yo,'esquis'))?'no':sel.eq;pintaCalc()};
 const cama=t=>t==='doble'?'<rect x="2" y="14" width="44" height="34" rx="5" fill="var(--c,#1c5fd0)" fill-opacity=".2" stroke="currentColor" stroke-width="2"/><rect x="7" y="18" width="15" height="9" rx="3" fill="currentColor"/><rect x="26" y="18" width="15" height="9" rx="3" fill="currentColor"/>':t==='hinchable'?'<rect x="2" y="26" width="22" height="22" rx="6" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/>':t==='sofa'?'<rect x="2" y="22" width="46" height="18" rx="5" fill="var(--c,#1c5fd0)" fill-opacity=".2" stroke="currentColor" stroke-width="2"/><rect x="2" y="16" width="8" height="28" rx="3" fill="currentColor"/><rect x="40" y="16" width="8" height="28" rx="3" fill="currentColor"/><path d="M8 44v4M42 44v4" stroke="currentColor" stroke-width="2"/>':'<rect x="2" y="30" width="18" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 30v18M11 30v18M16 30v18" stroke="currentColor" stroke-width="1.5"/>';
 const FOT=[],FI={};
+(VIAJE.ideasComidas||[]).forEach(g=>(g.fotos||[]).forEach(([f,c])=>{if(f in FI)return;FI[f]=FOT.length;FOT.push([f,`${g.titulo}: ${c}`])}));
 [...VIAJE.habitaciones,...(VIAJE.banos||[]),...(VIAJE.salas||[])].forEach(g=>(g.fotos||[]).forEach((f,i,arr)=>{if(f in FI)return;FI[f]=FOT.length;FOT.push([f,arr.length>1?`${g.nombre} (${i+1}/${arr.length})`:g.nombre])}));
 const CN={doble:'cama doble',hinchable:'colchón hinchable',cuna:'cuna',sofa:'sofás'};
 const ph=fs=>fs&&fs.length?`<button type="button" class="ph" data-foto="${FI[fs[0]]}" aria-label="Ver fotos"><img src="${esc(fs[0])}" alt="" loading="lazy">${fs.length>1?`<em>${fs.length} fotos</em>`:''}</button>`:'';
@@ -634,8 +649,9 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#casa').hidden)
 const horaComida=c=>c.hora?c.hora:(c.tipo==='Desayuno'?hh((c.dia===2?sal('subida2')-60:sal(c.dia===1?'subida1':'subida2')-45)):'');
 const pintaComidas=()=>{const C=VIAJE.comidas||[],asig=C.filter(c=>(c.encargados||[]).length).length;
   $('#csum2').textContent=`${C.length} comidas en el viaje · ${asig?asig+' con encargados':'todas pendientes de asignar'}. Cuando estén repartidas aparecerá aquí quién cocina y el menú.`;
-  $('#meals').innerHTML=[0,1,2].map(d=>{const cs=C.filter(c=>c.dia===d);return `<div class="mday" style="--c:${['var(--green)','var(--blue)','var(--red)'][d]}"><h3><span class="pist">${d+1}</span>${esc(fdia(d).split(',')[0])}</h3>${cs.map(c=>{const e=c.encargados||[];return `<div class="meal${yo&&e.includes(yo)?' me':''}"><div class="mt"><b>${esc(c.tipo)}</b><time>${esc(horaComida(c))}</time></div><dl><dt>Dónde</dt><dd>${esc(c.lugar||'Por decidir')}</dd><dt>Se encargan</dt><dd>${e.length?esc(lista(e)):'<span class="pend">Pendiente de asignar</span>'}</dd><dt>Menú</dt><dd>${c.menu?esc(c.menu):'<span class="pend">Por decidir</span>'}</dd></dl></div>`}).join('')||'<p class="note">Sin comidas este día.</p>'}${d===2?'<p class="note">La cena del domingo, ya en Valencia.</p>':''}</div>`}).join('')};
-const pintaTodo=()=>{pintaYo();pintaCoches();pintaHabs();pintaComidas();pintaEquipo();calcDeYo()};
+  $('#meals').innerHTML=[0,1,2].map(d=>{const cs=C.filter(c=>c.dia===d);return `<div class="mday" style="--c:${['var(--green)','var(--blue)','var(--red)'][d]}"><h3><span class="pist">${d+1}</span>${esc(fdia(d).split(',')[0])}</h3>${cs.map(c=>{const e=c.encargados||[];return `<div class="meal${yo&&e.includes(yo)?' me':''}"><div class="mt"><b>${esc(c.tipo)}</b><time>${esc(horaComida(c))}</time></div><dl><dt>Dónde</dt><dd>${esc(c.lugar||'Por decidir')}</dd><dt>Se encargan</dt><dd>${e.length?esc(lista(e)):'<span class="pend">Pendiente de asignar</span>'}</dd><dt>Menú</dt><dd>${c.menu?esc(c.menu):'<span class="pend">Por decidir</span>'}</dd>${c.idea!=null&&(VIAJE.ideasComidas||[])[c.idea]?`<dt>Idea</dt><dd><a href="#idea-${c.idea}">${esc(VIAJE.ideasComidas[c.idea].titulo.toLowerCase())}</a></dd>`:''}</dl></div>`}).join('')||'<p class="note">Sin comidas este día.</p>'}${d===2?'<p class="note">La cena del domingo, ya en Valencia.</p>':''}</div>`}).join('')};
+const pintaIdeas=()=>{$('#ideas').innerHTML=(VIAJE.ideasComidas||[]).map((it,i)=>`<div class="idea" id="idea-${i}"><div><span class="tag">Idea</span><h3>${esc(it.titulo)}</h3><p>${esc(it.texto)}</p></div><div class="ithumbs">${(it.fotos||[]).map(([f,c])=>`<button type="button" class="ph" data-foto="${FI[f]}" aria-label="Ver foto: ${esc(c)}"><img src="${esc(f)}" alt="${esc(c)}" loading="lazy"><em>${esc(c)}</em></button>`).join('')}</div></div>`).join('')};
+const pintaTodo=()=>{pintaYo();pintaCoches();pintaHabs();pintaComidas();pintaIdeas();pintaEquipo();calcDeYo()};
 pintaCalc();
 pintaTodo();
 
