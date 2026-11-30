@@ -108,6 +108,8 @@ nav a:hover{background:var(--panel)}
 .car.me{box-shadow:0 0 0 3px var(--c)}
 .ch{display:flex;gap:8px;align-items:baseline;justify-content:space-between}
 .cnt{font:700 20px "Barlow Condensed",sans-serif;white-space:nowrap;color:var(--sub)}
+.baca{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 14% -6px;border:2px solid var(--c);border-bottom:0;border-radius:14px 14px 0 0;padding:6px 10px;font-size:14px;font-weight:600;background:color-mix(in srgb,var(--c) 8%,var(--bg))}
+.baca svg{width:26px;height:18px;flex:none}
 .body{border:2px solid var(--c);background:color-mix(in srgb,var(--c) 12%,var(--bg));border-radius:26px 26px 14px 14px;padding:22px 14px 14px;position:relative}
 .body::before{content:"";position:absolute;left:22%;right:22%;top:7px;height:6px;border-radius:6px;background:color-mix(in srgb,var(--c) 45%,transparent)}
 .seats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
@@ -383,12 +385,12 @@ const VIAJE={
     vuelta:  {salida:'17:00',duracion:140},  // domingo, Cota 1700 → Valencia
   },
 
-  // Coches del viernes. "hora" es la salida de ese coche desde Valencia
+  // Coches del viernes. "hora" es la salida de ese coche desde Valencia; "baca": lo que cabe en la baca (opcional)
   repartoProvisional:true,
   coches:[
     {nombre:'Coche 1',plazas:5,conductor:'Carlos',pasajeros:['Sara','Álvaro','Monika'],sale:'Por decidir',hora:'16:30'},
     {nombre:'Coche 2',plazas:5,conductor:'Carla', pasajeros:['Inés','Iván'],          sale:'Por decidir',hora:'16:30'},
-    {nombre:'Coche 3',plazas:5,conductor:'Karlos',pasajeros:['Martin','Ruth'],        sale:'Por decidir',hora:'16:30'},
+    {nombre:'Coche 3',plazas:5,conductor:'Ruth',  pasajeros:['Karlos','Martin'],      sale:'Por decidir',hora:'16:30',baca:'sitio para 2 esquís'},
   ],
 
   // Equipo de esquí: 'tiene', 'alquila' o '?' (por confirmar)
@@ -569,7 +571,7 @@ const pintaCoches=()=>{const cs=VIAJE.coches,tot=cs.reduce((a,c)=>a+(+c.plazas||
   $('#cars').innerHTML=cs.map((c,i)=>{const ps=[c.conductor,...(c.pasajeros||[])].filter(Boolean),pl=+c.plazas||5,mine=yo&&ps.includes(yo);
     const seats=Array.from({length:Math.max(pl,ps.length)},(_,k)=>{const p=ps[k];return `<span class="seat${p?'':' free'}${p&&p===yo?' me':''}" title="${p?esc(p)+(k===0?' (conduce)':''):'Libre'}">${p?esc(p):'Libre'}</span>`}).join('');
     return `<div class="car${mine?' me':''}" style="--c:${COLS[i%COLS.length]}"><div class="ch"><h3>${esc(c.nombre)}</h3><span class="cnt">${ps.length}/${pl}</span></div>
-    <div class="body"><div class="seats">${seats}</div></div>
+    ${c.baca?`<div class="baca" title="Baca en el techo"><svg viewBox="0 0 26 18" aria-hidden="true"><path d="M3 16L13 2M9 16L19 2M15 16L25 2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>Baca: ${esc(c.baca)}</div>`:''}<div class="body"><div class="seats">${seats}</div></div>
     <dl class="kv"><dt>Conduce</dt><dd>${esc(c.conductor||'Por decidir')}</dd><dt>Sale de</dt><dd>${esc(c.sale||'Por decidir')}</dd><dt>Hora</dt><dd>${esc(hh(tm(c.hora||T.ida.salida)))} · llegada ≈ ${hh(tm(c.hora||T.ida.salida)+T.ida.duracion)}</dd></dl></div>`}).join('')};
 
 /* equipo */
@@ -581,14 +583,14 @@ const pintaEquipo=()=>{const P=VIAJE.personas;
 };
 
 /* ¿quién eres? */
-const pintaYo=()=>{$('#chips').innerHTML=VIAJE.personas.map(n=>`<button type="button" class="chip" data-yo="${esc(n)}" aria-pressed="${n===yo}">${esc(n)}</button>`).join('');
+const pintaYo=()=>{$('#chips').innerHTML=[...VIAJE.personas].sort((a,b)=>a.localeCompare(b,'es')).map(n=>`<button type="button" class="chip" data-yo="${esc(n)}" aria-pressed="${n===yo}">${esc(n)}</button>`).join('');
   $('#navyo').textContent=yo?`Viendo como ${yo}`:'';
   if(!yo){$('#mine').innerHTML='<h3>Tu resumen</h3><p class="note" style="margin:0">Elige tu nombre para ver aquí tu coche, a qué hora sales y qué equipo llevas o alquilas.</p>';return}
   const ci=cocheDe(yo),c=VIAJE.coches[ci];const otros=c?[c.conductor,...(c.pasajeros||[])].filter(p=>p&&p!==yo):[];
   const h=c?tm(c.hora||T.ida.salida):sal('ida');
   const ti=IT.filter(([k])=>eqDe(yo,k)==='tiene').map(([,t])=>t.toLowerCase()),al=IT.filter(([k])=>eqDe(yo,k)==='alquila').map(([,t])=>t.toLowerCase()),pe=IT.filter(([k])=>eqDe(yo,k)==='?').map(([,t])=>t.toLowerCase());
   const eq=[ti.length?'Llevas '+lista(ti):'',al.length?'alquilas '+lista(al):'',pe.length?'por confirmar: '+lista(pe):''].filter(Boolean).join(' · ').replace(/^./,c=>c.toUpperCase());
-  $('#mine').innerHTML=`<h3>Hola, ${esc(yo)}</h3><dl><dt>Coche</dt><dd>${c?`${esc(c.nombre)}${c.conductor===yo?', conduces tú':`, conduce ${esc(c.conductor)}`}`:'Aún sin coche'}</dd>
+  $('#mine').innerHTML=`<h3>Hola, ${esc(yo)}</h3><dl><dt>Coche</dt><dd>${c?`${esc(c.nombre)}${c.conductor===yo?', conduces tú':`, conduce ${esc(c.conductor)}`}${c.baca?` · lleva baca (${esc(c.baca)})`:''}`:'Aún sin coche'}</dd>
   ${c?`<dt>Con</dt><dd>${esc(lista(otros))||'Nadie más'}</dd><dt>Salida</dt><dd>${esc(fdia(0).split(',')[0])} a las ${hh(h)}${!c.sale||/^por decidir$/i.test(c.sale)?' (punto de salida por decidir)':' desde '+esc(c.sale)}</dd><dt>Llegada</dt><dd>La García ≈ ${hh(h+T.ida.duracion)}</dd>`:''}
   <dt>Pistas</dt><dd>Sábado y domingo, salida a las ${hh(sal('subida1'))}</dd><dt>Duermes</dt><dd>${(()=>{const r=VIAJE.habitaciones.find(r=>(r.quien||[]).includes(yo));return r?esc(r.nombre):'Pendiente de asignar'})()}</dd>
   <dt>Te toca</dt><dd>${(()=>{const m=(VIAJE.comidas||[]).filter(c=>(c.encargados||[]).includes(yo));return m.length?esc(lista(m.map(c=>c.tipo.toLowerCase()+' del '+fdia(c.dia).split(',')[0].toLowerCase()))):'Pendiente de asignar'})()}</dd>
