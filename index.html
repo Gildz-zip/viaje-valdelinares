@@ -135,6 +135,7 @@ table.eq{width:100%;border-collapse:collapse}
 .stt{display:inline-block;min-width:4.6em;padding:4px 8px;border-radius:8px;font-size:14px;font-weight:600;border:1px solid}
 .stt.tiene{color:var(--green);border-color:var(--green);background:color-mix(in srgb,var(--green) 12%,var(--bg))}
 .stt.alquila{color:var(--red);border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--bg))}
+.stt.prob{color:light-dark(#7a5600,#ffd25e);border-color:#e0a800;background:color-mix(in srgb,#f5c400 20%,var(--bg))}
 .stt.pend{color:var(--sub);border:1px dashed var(--line);font-weight:400}
 .pr{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px}
 .pr td{padding:7px 0;border-top:1px solid var(--line)}
@@ -393,12 +394,12 @@ const VIAJE={
     {nombre:'Coche 3',plazas:5,conductor:'Ruth',  pasajeros:['Karlos','Martin'],      sale:'Por decidir',hora:'16:30',baca:'sitio para 2 esquís'},
   ],
 
-  // Equipo de esquí: 'tiene', 'alquila' o '?' (por confirmar)
+  // Equipo de esquí: 'tiene', 'alquila', 'probable' (probablemente lo tiene) o '?' (por confirmar)
   equipo:{
     Carlos:{esquis:'alquila',palos:'alquila',botas:'alquila',casco:'tiene'},
-    Sara:  {esquis:'?',palos:'?',botas:'?',casco:'tiene'},
+    Sara:  {esquis:'probable',palos:'?',botas:'?',casco:'tiene'},
     Álvaro:{esquis:'alquila',palos:'alquila',botas:'alquila',casco:'tiene'},
-    Monika:{esquis:'?',palos:'?',botas:'?',casco:'tiene'},
+    Monika:{esquis:'probable',palos:'?',botas:'?',casco:'tiene'},
     Carla: {esquis:'tiene',palos:'tiene',botas:'tiene',casco:'tiene'},
     Inés:  {esquis:'alquila',palos:'alquila',botas:'alquila',casco:'tiene'},
     Iván:  {esquis:'alquila',palos:'alquila',botas:'alquila',casco:'tiene'},
@@ -576,8 +577,8 @@ const pintaCoches=()=>{const cs=VIAJE.coches,tot=cs.reduce((a,c)=>a+(+c.plazas||
 
 /* equipo */
 const pintaEquipo=()=>{const P=VIAJE.personas;
-  $('#eqsum').innerHTML=IT.map(([k,t])=>{const al=P.filter(n=>eqDe(n,k)==='alquila').length,ti=P.filter(n=>eqDe(n,k)==='tiene').length,nd=P.length-al-ti;return `<button type="button" data-eq="${k}" aria-pressed="${eqF===k}"><b class="${al?'':'cero'}">${al}</b><span>${t} de alquiler · ${ti} lo tienen${nd?' · '+nd+' por confirmar':''}</span></button>`}).join('');
-  $('#eq').innerHTML=`<thead><tr><th>Persona</th>${IT.map(([,t])=>`<th>${t}</th>`).join('')}</tr></thead><tbody>`+P.map(n=>{const dim=eqF&&eqDe(n,eqF)!=='alquila';return `<tr class="${dim?'dim':''}${n===yo?' me':''}"><td>${esc(n)}</td>${IT.map(([k])=>{const v=eqDe(n,k);return `<td><span class="stt ${v==='tiene'?'tiene':v==='alquila'?'alquila':'pend'}">${v==='tiene'?'Tiene':v==='alquila'?'Alquila':'—'}</span></td>`}).join('')}</tr>`}).join('')+'</tbody>';
+  $('#eqsum').innerHTML=IT.map(([k,t])=>{const al=P.filter(n=>eqDe(n,k)==='alquila').length,ti=P.filter(n=>eqDe(n,k)==='tiene').length,pr=P.filter(n=>eqDe(n,k)==='probable').length,nd=P.length-al-ti-pr;return `<button type="button" data-eq="${k}" aria-pressed="${eqF===k}"><b class="${al?'':'cero'}">${al}</b><span>${t} de alquiler · ${ti} lo tienen${pr?' · '+pr+' probablemente':''}${nd?' · '+nd+' por confirmar':''}</span></button>`}).join('');
+  $('#eq').innerHTML=`<thead><tr><th>Persona</th>${IT.map(([,t])=>`<th>${t}</th>`).join('')}</tr></thead><tbody>`+P.map(n=>{const dim=eqF&&eqDe(n,eqF)!=='alquila';return `<tr class="${dim?'dim':''}${n===yo?' me':''}"><td>${esc(n)}</td>${IT.map(([k])=>{const v=eqDe(n,k);return `<td><span class="stt ${v==='tiene'?'tiene':v==='alquila'?'alquila':v==='probable'?'prob':'pend'}">${v==='tiene'?'Tiene':v==='alquila'?'Alquila':v==='probable'?'Probablemente':'—'}</span></td>`}).join('')}</tr>`}).join('')+'</tbody>';
   const pend=P.filter(n=>IT.some(([k])=>eqDe(n,k)==='?'));
   $('#eqn').textContent=eqF?`Mostrando quién alquila ${IT.find(i=>i[0]===eqF)[1].toLowerCase()}. Vuelve a pulsar el recuadro para ver a todos.`:(pend.length?`Quedan ${lista(pend)} por confirmar.`:'Todo confirmado.')+(VIAJE.notaEquipo?' '+VIAJE.notaEquipo:'');
 };
@@ -588,8 +589,8 @@ const pintaYo=()=>{$('#chips').innerHTML=[...VIAJE.personas].sort((a,b)=>a.local
   if(!yo){$('#mine').innerHTML='<h3>Tu resumen</h3><p class="note" style="margin:0">Elige tu nombre para ver aquí tu coche, a qué hora sales y qué equipo llevas o alquilas.</p>';return}
   const ci=cocheDe(yo),c=VIAJE.coches[ci];const otros=c?[c.conductor,...(c.pasajeros||[])].filter(p=>p&&p!==yo):[];
   const h=c?tm(c.hora||T.ida.salida):sal('ida');
-  const ti=IT.filter(([k])=>eqDe(yo,k)==='tiene').map(([,t])=>t.toLowerCase()),al=IT.filter(([k])=>eqDe(yo,k)==='alquila').map(([,t])=>t.toLowerCase()),pe=IT.filter(([k])=>eqDe(yo,k)==='?').map(([,t])=>t.toLowerCase());
-  const eq=[ti.length?'Llevas '+lista(ti):'',al.length?'alquilas '+lista(al):'',pe.length?'por confirmar: '+lista(pe):''].filter(Boolean).join(' · ').replace(/^./,c=>c.toUpperCase());
+  const ti=IT.filter(([k])=>eqDe(yo,k)==='tiene').map(([,t])=>t.toLowerCase()),al=IT.filter(([k])=>eqDe(yo,k)==='alquila').map(([,t])=>t.toLowerCase()),pe=IT.filter(([k])=>eqDe(yo,k)==='?').map(([,t])=>t.toLowerCase()),pr=IT.filter(([k])=>eqDe(yo,k)==='probable').map(([,t])=>t.toLowerCase());
+  const eq=[ti.length?'Llevas '+lista(ti):'',al.length?'alquilas '+lista(al):'',pr.length?'probablemente llevas '+lista(pr):'',pe.length?'por confirmar: '+lista(pe):''].filter(Boolean).join(' · ').replace(/^./,c=>c.toUpperCase());
   $('#mine').innerHTML=`<h3>Hola, ${esc(yo)}</h3><dl><dt>Coche</dt><dd>${c?`${esc(c.nombre)}${c.conductor===yo?', conduces tú':`, conduce ${esc(c.conductor)}`}${c.baca?` · lleva baca (${esc(c.baca)})`:''}`:'Aún sin coche'}</dd>
   ${c?`<dt>Con</dt><dd>${esc(lista(otros))||'Nadie más'}</dd><dt>Salida</dt><dd>${esc(fdia(0).split(',')[0])} a las ${hh(h)}${!c.sale||/^por decidir$/i.test(c.sale)?' (punto de salida por decidir)':' desde '+esc(c.sale)}</dd><dt>Llegada</dt><dd>La García ≈ ${hh(h+T.ida.duracion)}</dd>`:''}
   <dt>Pistas</dt><dd>Sábado y domingo, salida a las ${hh(sal('subida1'))}</dd><dt>Duermes</dt><dd>${(()=>{const r=VIAJE.habitaciones.find(r=>(r.quien||[]).includes(yo));return r?esc(r.nombre):'Pendiente de asignar'})()}</dd>
@@ -601,7 +602,7 @@ const sel={forf:'si',eq:'no',seg:'no'};
 const pintaCalc=()=>{for(const [id,[g,ops]] of Object.entries(OP))$('#'+id).innerHTML=ops.map(([v,t,p])=>`<label class="opt"><input type="radio" name="${g}" value="${v}"${sel[g]===v?' checked':''}><b>${t}</b><small>${p?'+ '+eur(p):'0 €'}</small></label>`).join('');calc()};
 const calc=()=>{const L=Object.values(OP).map(([g,ops])=>ops.find(o=>o[0]===sel[g])).filter(o=>o[2]);const t=L.reduce((a,o)=>a+o[2],0);$('#cTot').textContent=eur(t);$('#cDes').innerHTML=L.map(o=>`<li><span>${o[1]}</span><span>${eur(o[2])}</span></li>`).join('')||'<li><span>Nada que pagar en la estación</span><span></span></li>'};
 document.addEventListener('change',e=>{const t=e.target;if(t.type==='radio'&&t.name in sel){sel[t.name]=t.value;calc()}});
-const calcDeYo=()=>{if(!yo)return;const al=k=>eqDe(yo,k)==='alquila';sel.eq=al('esquis')||al('botas')?'est':eqDe(yo,'esquis')==='tiene'?'no':sel.eq;pintaCalc()};
+const calcDeYo=()=>{if(!yo)return;const al=k=>eqDe(yo,k)==='alquila';sel.eq=al('esquis')||al('botas')?'est':['tiene','probable'].includes(eqDe(yo,'esquis'))?'no':sel.eq;pintaCalc()};
 const cama=t=>t==='doble'?'<rect x="2" y="14" width="44" height="34" rx="5" fill="var(--c,#1c5fd0)" fill-opacity=".2" stroke="currentColor" stroke-width="2"/><rect x="7" y="18" width="15" height="9" rx="3" fill="currentColor"/><rect x="26" y="18" width="15" height="9" rx="3" fill="currentColor"/>':t==='hinchable'?'<rect x="2" y="26" width="22" height="22" rx="6" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="4 3"/>':t==='sofa'?'<rect x="2" y="22" width="46" height="18" rx="5" fill="var(--c,#1c5fd0)" fill-opacity=".2" stroke="currentColor" stroke-width="2"/><rect x="2" y="16" width="8" height="28" rx="3" fill="currentColor"/><rect x="40" y="16" width="8" height="28" rx="3" fill="currentColor"/><path d="M8 44v4M42 44v4" stroke="currentColor" stroke-width="2"/>':'<rect x="2" y="30" width="18" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 30v18M11 30v18M16 30v18" stroke="currentColor" stroke-width="1.5"/>';
 const FOT=[],FI={};
 [...VIAJE.habitaciones,...(VIAJE.banos||[]),...(VIAJE.salas||[])].forEach(g=>(g.fotos||[]).forEach((f,i,arr)=>{if(f in FI)return;FI[f]=FOT.length;FOT.push([f,arr.length>1?`${g.nombre} (${i+1}/${arr.length})`:g.nombre])}));
