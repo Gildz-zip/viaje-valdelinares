@@ -676,14 +676,14 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(!g||red.matches){btn.hidden=true;cv.hidden=true}else{
   let W=0,H=0,F=[],on=true,raf=0,n=0,dark=false;
   try{if(localStorage.getItem('valde-nieve')==='no')on=false}catch(_){}
-  const mk=y=>({x:Math.random()*W,y:y??Math.random()*H,r:.8+Math.random()*2.6,s:.35+Math.random()*.9,a:Math.random()*6.283,w:.004+Math.random()*.012,c:Math.random()<.15});
+  const mk=y=>{const z=Math.random();return {x:Math.random()*W,y:y??Math.random()*H,r:.6+z*1.4,s:.18+z*.45,o:.18+z*.4,a:Math.random()*6.283,w:.003+Math.random()*.008,c:z>.85&&Math.random()<.5}};
   const tema=()=>{const th=document.documentElement.dataset.theme;dark=th?th==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
-  const size=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*d);cv.height=Math.round(H*d);g.setTransform(d,0,0,d,0,0);const k=Math.min(140,Math.round(W*H/14000));while(F.length<k)F.push(mk());F.length=k;tema()};
+  const size=()=>{const d=Math.min(2,devicePixelRatio||1);W=innerWidth;H=innerHeight;cv.width=Math.round(W*d);cv.height=Math.round(H*d);g.setTransform(d,0,0,d,0,0);const k=Math.min(55,Math.round(W*H/32000));while(F.length<k)F.push(mk());F.length=k;tema()};
   const frame=()=>{g.clearRect(0,0,W,H);if(++n%120===0)tema();
-   g.fillStyle=dark?'rgba(255,255,255,.85)':'rgba(255,255,255,.95)';g.strokeStyle=dark?'rgba(255,255,255,.55)':'rgba(110,140,185,.6)';g.lineWidth=.9;
-   for(const f of F){f.y+=f.s;f.a+=f.w;f.x+=Math.sin(f.a)*.4;if(f.y>H+6)Object.assign(f,mk(-6));if(f.x<-6)f.x=W+6;else if(f.x>W+6)f.x=-6;
-    g.beginPath();if(f.c){for(let j=0;j<3;j++){const an=f.a+j*Math.PI/3,dx=Math.cos(an)*f.r*1.9,dy=Math.sin(an)*f.r*1.9;g.moveTo(f.x-dx,f.y-dy);g.lineTo(f.x+dx,f.y+dy)}g.stroke()}else{g.arc(f.x,f.y,f.r,0,6.283);g.fill();if(!dark)g.stroke()}}
-   raf=requestAnimationFrame(frame)};
+   g.fillStyle='#fff';g.strokeStyle=dark?'#fff':'rgb(120,150,190)';g.lineWidth=.7;
+   for(const f of F){f.y+=f.s;f.a+=f.w;f.x+=Math.sin(f.a)*.25;g.globalAlpha=dark?f.o:f.o*.85;if(f.y>H+6)Object.assign(f,mk(-6));if(f.x<-6)f.x=W+6;else if(f.x>W+6)f.x=-6;
+    g.beginPath();if(f.c){for(let j=0;j<3;j++){const an=f.a+j*Math.PI/3,dx=Math.cos(an)*f.r*1.7,dy=Math.sin(an)*f.r*1.7;g.moveTo(f.x-dx,f.y-dy);g.lineTo(f.x+dx,f.y+dy)}g.stroke()}else{g.arc(f.x,f.y,f.r,0,6.283);g.fill();if(!dark)g.stroke()}}
+   g.globalAlpha=1;raf=requestAnimationFrame(frame)};
   const start=()=>{cancelAnimationFrame(raf);g.clearRect(0,0,W,H);if(on&&!document.hidden)raf=requestAnimationFrame(frame)};
   const pb=()=>{btn.setAttribute('aria-pressed',on);btn.lastChild.textContent=on?'Nieve':'Sin nieve'};
   size();pb();start();
